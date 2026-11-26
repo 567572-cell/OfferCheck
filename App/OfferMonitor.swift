@@ -14,11 +14,10 @@ final class OfferMonitor: ObservableObject {
     let pip: PiPController
     private let speaker = Speaker()
 
-    private var lastSeq: Int {
-        get { UserDefaults.standard.integer(forKey: "monitor.lastSeq") }
-        set { UserDefaults.standard.set(newValue, forKey: "monitor.lastSeq") }
-    }
     private var poll: Timer?
+    private let receiver = DarwinReceiver()
+    private var lastHeartbeat = Date.distantPast
+    private var shortIDs: [Int: UUID] = [:]   // extension's short id -> saved offer id
 
     init(settings: SettingsStore, history: HistoryStore, shift: ShiftTracker, pip: PiPController) {
         self.settings = settings
@@ -26,45 +25,45 @@ final class OfferMonitor: ObservableObject {
         self.shift = shift
         self.pip = pip
         latest = history.records.first
-        observeDarwin()
-        // Safety net in case a ping is missed.
-        poll = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.pull() }
+        receiver.onHeartbeat = { [weak self] in
+            Task { @MainActor in self?.lastHeartbeat = Date(); self?.updateBroadcasting() }
+        }
+        receiver.onStopped = { [weak self] in
+            Task { @MainActor in self?.lastHeartbeat = .distantPast; self?.updateBroadcasting() }
+        }
+        receiver.onMessage = { [weak self] msg in
+            Task { @MainActor in self?.handle(msg) }
+        }
+        poll = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.updateBroadcasting() }
         }
         refreshCard()
     }
 
-    private func observeDarwin() {
-        let center = CFNotificationCenterGetDarwinNotifyCenter()
-        let observer = Unmanaged.passUnretained(self).toOpaque()
-        CFNotificationCenterAddObserver(center, observer, { _, observer, _, _, _ in
-            guard let observer else { return }
-            let me = Unmanaged<OfferMonitor>.fromOpaque(observer).takeUnretainedValue()
-            Task { @MainActor in me.pull() }
-        }, SharedStore.offerNotification as CFString, nil, .deliverImmediately)
+    private func updateBroadcasting() {
+        let alive = Date().timeIntervalSince(lastHeartbeat) < 8
+        if alive != isBroadcasting { isBroadcasting = alive; refreshCard() }
     }
 
-    func pull() {
-        let broadcasting = SharedStore.shared.isBroadcasting
-        if broadcasting != isBroadcasting { isBroadcasting = broadcasting; refreshCard() }
-
-        let events = SharedStore.shared.events(after: lastSeq)
-        guard !events.isEmpty else { return }
-        for e in events {
-            lastSeq = max(lastSeq, e.seq)
-            switch e.kind {
-            case .offer:
-                guard let offer = e.offer else { continue }
-                let record = OfferRecord(offer: offer, rating: Scorer.rate(offer, settings: settings), outcome: .pending)
-                history.add(record)
-                latest = record
-                refreshCard()
-                if settings.s.speakVerdicts { speaker.say(record, details: settings.s.speakDetails) }
-            case .outcome:
-                guard let id = e.offerID, let outcome = e.outcome else { continue }
-                history.setOutcome(outcome, for: id)
-                if latest?.id == id { latest?.outcome = outcome; refreshCard() }
-            }
+    /// [1, platform, farePence, milesx100, minutesx10, estimated, stops, shortID]
+    /// [2, shortID, 1=accepted / 2=passed]
+    private func handle(_ m: [Int]) {
+        if m.count == 8, m[0] == 1 {
+            let platforms = DeliveryPlatform.allCases
+            let offer = ParsedOffer(platform: platforms[min(max(m[1], 0), platforms.count - 1)],
+                                    fare: Double(m[2]) / 100, miles: Double(m[3]) / 100,
+                                    minutes: max(Double(m[4]) / 10, 1), minutesEstimated: m[5] == 1,
+                                    stops: max(m[6], 1), seenAt: Date())
+            shortIDs[m[7]] = offer.id
+            let record = OfferRecord(offer: offer, rating: Scorer.rate(offer, settings: settings), outcome: .pending)
+            history.add(record)
+            latest = record
+            refreshCard()
+            if settings.s.speakVerdicts { speaker.say(record, details: settings.s.speakDetails) }
+        } else if m.count == 3, m[0] == 2, let id = shortIDs[m[1]] {
+            let outcome: OfferOutcome = m[2] == 1 ? .accepted : .rejected
+            history.setOutcome(outcome, for: id)
+            if latest?.id == id { latest?.outcome = outcome; refreshCard() }
         }
     }
 

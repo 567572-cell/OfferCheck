@@ -14,15 +14,23 @@ class SampleHandler: RPBroadcastSampleHandler {
     private let interval: TimeInterval = 0.6   // ~1.6 reads per second
     private let tracker = OfferTracker()
 
+    private var heartbeatTimer: DispatchSourceTimer?
+
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
         SharedStore.shared.loadFallbacksIntoParser()
         SharedStore.shared.isBroadcasting = true
-        SharedStore.shared.postDarwin(SharedStore.offerNotification)
+        // Tell the app we're alive every 2 seconds (works without an App Group).
+        let t = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
+        t.schedule(deadline: .now(), repeating: 2)
+        t.setEventHandler { DarwinLink.post(DarwinLink.heartbeat) }
+        t.resume()
+        heartbeatTimer = t
     }
 
     override func broadcastFinished() {
+        heartbeatTimer?.cancel()
         SharedStore.shared.isBroadcasting = false
-        SharedStore.shared.postDarwin(SharedStore.offerNotification)
+        DarwinLink.post(DarwinLink.stopped)
     }
 
     override func processSampleBuffer(_ sampleBuffer: CMSampleBuffer, with sampleBufferType: RPSampleBufferType) {
@@ -76,6 +84,18 @@ class SampleHandler: RPBroadcastSampleHandler {
 /// Works out when an offer appears, and whether it was accepted or let go.
 final class OfferTracker {
     private var current: ParsedOffer?
+    private var currentShortID = 0
+
+    private func sendOffer(_ o: ParsedOffer) {
+        currentShortID = Int.random(in: 1000...9999)
+        let platform = DeliveryPlatform.allCases.firstIndex(of: o.platform) ?? 2
+        DarwinLink.send([1, platform, Int((o.fare * 100).rounded()), Int((o.miles * 100).rounded()),
+                         Int((o.minutes * 10).rounded()), o.minutesEstimated ? 1 : 0, o.stops, currentShortID])
+    }
+
+    private func sendOutcome(_ outcome: OfferOutcome) {
+        DarwinLink.send([2, currentShortID, outcome == .accepted ? 1 : 2])
+    }
     private var missingFrames = 0
     private let framesBeforeRejected = 8   // ~5 seconds of no offer card
 
@@ -88,21 +108,19 @@ final class OfferTracker {
         if let offer = OfferParser.parse(lines: lines) {
             missingFrames = 0
             if let cur = current, cur.isSameOffer(as: offer) { return }
-            if let cur = current {   // replaced by a new offer => the old one wasn't taken
-                SharedStore.shared.append(kind: .outcome, offerID: cur.id, outcome: .rejected)
-            }
+            if current != nil { sendOutcome(.rejected) }   // replaced by a new offer => old one not taken
             current = offer
-            SharedStore.shared.append(kind: .offer, offer: offer)
+            sendOffer(offer)
             return
         }
 
-        guard let cur = current else { return }
+        guard current != nil else { return }
         missingFrames += 1
         if OfferParser.looksAccepted(lower) {
-            SharedStore.shared.append(kind: .outcome, offerID: cur.id, outcome: .accepted)
+            sendOutcome(.accepted)
             current = nil
         } else if missingFrames >= framesBeforeRejected {
-            SharedStore.shared.append(kind: .outcome, offerID: cur.id, outcome: .rejected)
+            sendOutcome(.rejected)
             current = nil
         }
     }

@@ -8,7 +8,7 @@ import Foundation
 /// notification name "oc.<bank>.<position>.<symbol>", then "oc.<bank>.end.<length>".
 /// Two alternating banks stop back-to-back messages from colliding.
 enum DarwinLink {
-    static let maxPositions = 30
+    static let maxPositions = 34
     static let symbolCount = 11
     static let heartbeat = "oc.heartbeat"
     static let stopped = "oc.stopped"

@@ -105,7 +105,11 @@ final class OfferTracker {
         // Ignore frames showing OfferCheck itself (its screens carry this marker).
         if lower.contains("offercheck") { return }
 
-        if let offer = OfferParser.parse(lines: lines) {
+        // Accepted = a "head to / pick up" screen with no Accept/Confirm button,
+        // even if the fare is still shown on it.
+        let acceptedScreen = OfferParser.looksAccepted(lower) && !OfferParser.hasOfferButton(lower)
+
+        if !acceptedScreen, let offer = OfferParser.parse(lines: lines) {
             missingFrames = 0
             if let cur = current, cur.isSameOffer(as: offer) { return }
             if current != nil { sendOutcome(.rejected) }   // replaced by a new offer => old one not taken
@@ -116,7 +120,7 @@ final class OfferTracker {
 
         guard current != nil else { return }
         missingFrames += 1
-        if OfferParser.looksAccepted(lower) {
+        if acceptedScreen {
             sendOutcome(.accepted)
             current = nil
         } else if missingFrames >= framesBeforeRejected {

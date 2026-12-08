@@ -12,13 +12,14 @@ enum OfferParser {
 
     private static let offerCues = [
         "accept", "match", "new order", "new offer", "incl. expected", "expected tip",
-        "deliveries", "delivery", "order from", "total", "decline"
+        "deliveries", "delivery", "order from", "total", "decline", "confirm", "exclusive"
     ]
 
     private static let acceptedCues = [
         "head to", "heading to", "pick up order", "picking up", "confirm pickup",
         "arrived at", "i've arrived", "collect order", "go to restaurant", "navigate",
-        "at restaurant", "order ready", "slide to"
+        "at restaurant", "order ready", "slide to", "pick up from", "go to", "arrive at",
+        "start delivery", "complete delivery", "swipe to", "collect from"
     ]
 
     static func parse(lines: [String], at date: Date = Date()) -> ParsedOffer? {
@@ -46,6 +47,12 @@ enum OfferParser {
 
     static func looksAccepted(_ lowerText: String) -> Bool {
         acceptedCues.contains { lowerText.contains($0) }
+    }
+
+    /// True while the offer's Accept / Confirm / Match button is on screen.
+    static func hasOfferButton(_ lowerText: String) -> Bool {
+        !matches(#"\b(accept|confirm|match)\b(?!\s*(pick|deliver|drop|order|item|arriv|collect))"#,
+                 in: lowerText).isEmpty
     }
 
     // MARK: - Pieces
@@ -103,7 +110,11 @@ enum OfferParser {
     }
 
     static func stopCount(in lower: String) -> Int {
-        if let m = matches(#"(\d)\s*(?:deliveries|orders|drop-?offs)"#, in: lower).first, let n = Int(m[1]) {
+        // "Delivery (2)" (Uber stacked orders), "2 deliveries", "2 orders", "2 drop-offs"
+        if let m = matches(#"deliver(?:y|ies)\s*\((\d)\)"#, in: lower).first, let n = Int(m[1]) {
+            return max(1, n)
+        }
+        if let m = matches(#"(\d)\s*(?:deliveries|orders|drop-?offs|stops)"#, in: lower).first, let n = Int(m[1]) {
             return max(1, n)
         }
         return 1

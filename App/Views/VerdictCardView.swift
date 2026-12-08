@@ -5,6 +5,7 @@ import SwiftUI
 struct VerdictCardView: View {
     let record: OfferRecord?
     let waitingText: String
+    var showNet = false
 
     var body: some View {
         ZStack {
@@ -52,9 +53,19 @@ struct VerdictCardView: View {
                 metric(String(format: "%.2f", r.rating.perMile), "a mile", r.rating.perMileStars)
                 metric(String(format: "%.2f", r.rating.perHour), "an hour", r.rating.perHourStars)
             }
-            Text("\(r.rating.isPeak ? "Peak" : "Off-peak") · \(String(format: "%.2f", r.offer.fare)) for \(String(format: "%.1f", r.offer.miles)) / \(Int(r.offer.minutes))m\(r.offer.minutesEstimated ? "≈" : "")")
-                .font(.system(size: 14, weight: .medium))
-                .opacity(0.85)
+            HStack(spacing: 6) {
+                Text("\(r.rating.isPeak ? "Peak" : "Off-peak") · \(String(format: "%.2f", r.offer.fare)) for \(String(format: "%.1f", r.offer.miles)) / \(Int(r.offer.minutes))m\(r.offer.minutesEstimated ? "≈" : "")")
+                if r.offer.stops > 1 {
+                    Text("×\(r.offer.stops)").font(.system(size: 13, weight: .heavy))
+                        .padding(.horizontal, 5).background(.white.opacity(0.25), in: Capsule())
+                }
+                if showNet, let n = r.rating.netPerHour {
+                    Text("· keep \(String(format: "%.0f", n))/h")
+                }
+            }
+            .font(.system(size: 14, weight: .medium))
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .opacity(0.85)
         }
         .foregroundStyle(.white)
         .padding(16)

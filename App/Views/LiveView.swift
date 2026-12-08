@@ -17,6 +17,15 @@ struct LiveView: View {
                         .aspectRatio(PiPController.cardSize.width / PiPController.cardSize.height, contentMode: .fit)
                         .frame(maxWidth: .infinity)
 
+                    HStack {
+                        Button {
+                            monitor.simulateOffer()
+                        } label: { Label("Test card & voice", systemImage: "play.circle") }
+                        .buttonStyle(.bordered)
+                        Spacer()
+                        expiryBadge
+                    }
+
                     stepsCard
                     shiftCard
                 }
@@ -25,6 +34,14 @@ struct LiveView: View {
             .offerCheckNav("Live")
         }
         .onAppear { monitor.refreshCard() }
+    }
+
+    private var expiryBadge: some View {
+        let days = AppExpiry.daysLeft ?? 99
+        return Text(AppExpiry.summary)
+            .font(.caption.weight(.semibold))
+            .multilineTextAlignment(.trailing)
+            .foregroundStyle(days <= 1 ? .red : days <= 2 ? .orange : .secondary)
     }
 
     private var stepsCard: some View {

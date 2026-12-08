@@ -37,6 +37,37 @@ struct AppSettings: Codable, Equatable {
     var fallbackMph: Double = 12
     var fallbackMinutesPerStop: Double = 5
     var docReminderDays = 14
+    // v3
+    var costPerMile: Double = 0.08        // fuel + wear, £ per mile
+    var rateAfterCosts = false            // score on take-home instead of gross
+    var minFare: Double = 0               // 0 = off
+    var maxMiles: Double = 0              // 0 = off
+    var alertIfReaderStops = true
+    var chimes = true
+
+    init() {}
+
+    // Decode older saved settings without losing them (missing keys -> defaults).
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = AppSettings()
+        peak = try c.decodeIfPresent(Standards.self, forKey: .peak) ?? d.peak
+        offPeak = try c.decodeIfPresent(Standards.self, forKey: .offPeak) ?? d.offPeak
+        mode = try c.decodeIfPresent(StandardsMode.self, forKey: .mode) ?? d.mode
+        lunch = try c.decodeIfPresent(TimeWindow.self, forKey: .lunch) ?? d.lunch
+        dinner = try c.decodeIfPresent(TimeWindow.self, forKey: .dinner) ?? d.dinner
+        speakVerdicts = try c.decodeIfPresent(Bool.self, forKey: .speakVerdicts) ?? d.speakVerdicts
+        speakDetails = try c.decodeIfPresent(Bool.self, forKey: .speakDetails) ?? d.speakDetails
+        fallbackMph = try c.decodeIfPresent(Double.self, forKey: .fallbackMph) ?? d.fallbackMph
+        fallbackMinutesPerStop = try c.decodeIfPresent(Double.self, forKey: .fallbackMinutesPerStop) ?? d.fallbackMinutesPerStop
+        docReminderDays = try c.decodeIfPresent(Int.self, forKey: .docReminderDays) ?? d.docReminderDays
+        costPerMile = try c.decodeIfPresent(Double.self, forKey: .costPerMile) ?? d.costPerMile
+        rateAfterCosts = try c.decodeIfPresent(Bool.self, forKey: .rateAfterCosts) ?? d.rateAfterCosts
+        minFare = try c.decodeIfPresent(Double.self, forKey: .minFare) ?? d.minFare
+        maxMiles = try c.decodeIfPresent(Double.self, forKey: .maxMiles) ?? d.maxMiles
+        alertIfReaderStops = try c.decodeIfPresent(Bool.self, forKey: .alertIfReaderStops) ?? d.alertIfReaderStops
+        chimes = try c.decodeIfPresent(Bool.self, forKey: .chimes) ?? d.chimes
+    }
 }
 
 final class SettingsStore: ObservableObject {

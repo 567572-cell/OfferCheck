@@ -36,6 +36,12 @@ final class HistoryStore: ObservableObject {
         save()
     }
 
+    func setRating(_ rating: Rating, for id: UUID) {
+        guard let i = records.firstIndex(where: { $0.id == id }) else { return }
+        records[i].rating = rating
+        save()
+    }
+
     func delete(_ id: UUID) {
         records.removeAll { $0.id == id }
         save()

@@ -49,8 +49,8 @@ final class PiPController: NSObject, ObservableObject {
     func start() { setUpIfNeeded(); pip?.startPictureInPicture() }
     func stop() { pip?.stopPictureInPicture() }
 
-    func show(record: OfferRecord?, waitingText: String) {
-        let view = VerdictCardView(record: record, waitingText: waitingText)
+    func show(record: OfferRecord?, waitingText: String, costs: Bool = false) {
+        let view = VerdictCardView(record: record, waitingText: waitingText, showNet: costs)
             .frame(width: Self.cardSize.width, height: Self.cardSize.height)
         let renderer = ImageRenderer(content: view)
         renderer.scale = 2

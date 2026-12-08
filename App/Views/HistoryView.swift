@@ -12,6 +12,11 @@ struct HistoryView: View {
         NavigationStack {
             List {
                 Section {
+                    NavigationLink { InsightsView() } label: {
+                        Label("Insights – best hours & export", systemImage: "chart.bar.xaxis")
+                    }
+                }
+                Section {
                     Toggle("Show all (last 500)", isOn: $showAll)
                     if !showAll {
                         DatePicker("Day", selection: $day, displayedComponents: .date)
@@ -74,8 +79,11 @@ struct OfferRow: View {
                                 rec.offer.minutesEstimated ? " (est)" : ""))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
-                Text("\(Fmt.money(rec.rating.perMile))/mi · \(Fmt.money(rec.rating.perHour))/hr")
+                Text("\(Fmt.money(rec.rating.perMile))/mi · \(Fmt.money(rec.rating.perHour))/hr\(rec.offer.stops > 1 ? " · \(rec.offer.stops) drops" : "")\(rec.rating.netPay.map { " · keep \(Fmt.money($0))" } ?? "")")
                     .font(.caption)
+                if let note = rec.rating.note {
+                    Text(note).font(.caption2).foregroundStyle(.orange)
+                }
                 Text("\(rec.offer.platform.rawValue) · \(rec.rating.isPeak ? "Peak" : "Off-peak") · \(rec.offer.seenAt.formatted(date: .omitted, time: .shortened))")
                     .font(.caption2).foregroundStyle(.secondary)
             }

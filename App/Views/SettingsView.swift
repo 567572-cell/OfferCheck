@@ -18,6 +18,28 @@ struct SettingsView: View {
                 standardsSection("Peak minimums", $settings.s.peak)
                 standardsSection("Off-peak minimums", $settings.s.offPeak)
 
+                Section {
+                    Stepper(value: $settings.s.costPerMile, in: 0...0.60, step: 0.01) {
+                        HStack { Text("Running cost"); Spacer(); Text("\(Fmt.money(settings.s.costPerMile))/mi").bold() }
+                    }
+                    Toggle("Rate offers on take-home pay", isOn: $settings.s.rateAfterCosts)
+                } header: { Text("Costs") } footer: {
+                    Text("Fuel plus wear per mile. A 125cc scooter is roughly 6–10p, a petrol car 15–25p. Take-home pay = fare minus miles × this.")
+                }
+
+                Section {
+                    Stepper(value: $settings.s.minFare, in: 0...20, step: 0.50) {
+                        HStack { Text("Minimum fare"); Spacer()
+                            Text(settings.s.minFare == 0 ? "Off" : Fmt.money(settings.s.minFare)).bold() }
+                    }
+                    Stepper(value: $settings.s.maxMiles, in: 0...20, step: 0.5) {
+                        HStack { Text("Maximum distance"); Spacer()
+                            Text(settings.s.maxMiles == 0 ? "Off" : String(format: "%.1f mi", settings.s.maxMiles)).bold() }
+                    }
+                } header: { Text("Always skip") } footer: {
+                    Text("Offers under the minimum fare or over the maximum distance get 1 star, whatever they pay per mile.")
+                }
+
                 Section("Peak hours") {
                     windowRow("Lunch", $settings.s.lunch)
                     windowRow("Dinner", $settings.s.dinner)
@@ -27,6 +49,8 @@ struct SettingsView: View {
                     Toggle("Speak verdicts", isOn: $settings.s.speakVerdicts)
                     Toggle("Include £/mile and £/hour", isOn: $settings.s.speakDetails)
                         .disabled(!settings.s.speakVerdicts)
+                    Toggle("Chime (high = good, low = bad)", isOn: $settings.s.chimes)
+                    Toggle("Warn me if screen reading stops", isOn: $settings.s.alertIfReaderStops)
                 } header: { Text("Voice") } footer: {
                     Text("Plays through your phone speaker or car Bluetooth/CarPlay audio.")
                 }

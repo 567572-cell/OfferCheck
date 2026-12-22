@@ -40,7 +40,7 @@ struct VerdictCardView: View {
                 StarRow(count: r.rating.stars, size: 30)
                 Spacer()
                 if r.outcome != .pending {
-                    Text(r.outcome == .accepted ? "TAKEN" : "PASSED")
+                    Text(r.outcome == .accepted ? "ACCEPTED" : "NOT TAKEN")
                         .font(.system(size: 14, weight: .heavy))
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .background(.white.opacity(0.25), in: Capsule())

@@ -30,8 +30,8 @@ struct HistoryView: View {
                     ForEach(shown) { rec in
                         OfferRow(rec: rec)
                             .swipeActions(edge: .leading) {
-                                Button("Taken") { history.setOutcome(.accepted, for: rec.id) }.tint(.green)
-                                Button("Passed") { history.setOutcome(.rejected, for: rec.id) }.tint(.orange)
+                                Button("Accepted") { history.setOutcome(.accepted, for: rec.id) }.tint(.green)
+                                Button("Not taken") { history.setOutcome(.rejected, for: rec.id) }.tint(.orange)
                             }
                             .swipeActions(edge: .trailing) {
                                 Button("Delete", role: .destructive) { history.delete(rec.id) }
@@ -52,7 +52,7 @@ struct HistoryView: View {
     private func summary(_ s: DaySummary) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("\(s.count) offers · \(s.accepted) taken · \(s.rejected) passed")
+                Text("\(s.count) offers · \(s.accepted) accepted · \(s.rejected) not taken")
                 Spacer()
             }
             if s.count > 0 {
@@ -61,7 +61,7 @@ struct HistoryView: View {
                     StarRow(count: Int(s.avgStars.rounded()), size: 12)
                     Text(String(format: "%.1f avg", s.avgStars)).font(.caption)
                 }
-                Text("Taken earnings \(Fmt.money(s.acceptedEarnings))").font(.caption).foregroundStyle(.secondary)
+                Text("Accepted earnings \(Fmt.money(s.acceptedEarnings))").font(.caption).foregroundStyle(.secondary)
             }
         }
         .font(.subheadline)
@@ -97,8 +97,8 @@ struct OfferRow: View {
 
     @ViewBuilder private var outcomeBadge: some View {
         switch rec.outcome {
-        case .accepted: Text("Taken").font(.caption.bold()).foregroundStyle(.green)
-        case .rejected: Text("Passed").font(.caption.bold()).foregroundStyle(.orange)
+        case .accepted: Text("Accepted").font(.caption.bold()).foregroundStyle(.green)
+        case .rejected: Text("Not taken").font(.caption.bold()).foregroundStyle(.orange)
         case .pending: Text("–").font(.caption).foregroundStyle(.secondary)
         }
     }

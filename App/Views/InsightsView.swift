@@ -94,10 +94,10 @@ struct InsightsView: View {
         return VStack(alignment: .leading, spacing: 4) {
             Text("\(s.count) offers · avg \(Fmt.money(s.avgFare)) · \(Fmt.money(s.avgPerMile))/mi · \(Fmt.money(s.avgPerHour))/hr")
             if decided > 0 {
-                Text("Taken \(s.accepted) of \(decided) (\(Int(Double(s.accepted) / Double(decided) * 100))%) · earned \(Fmt.money(s.acceptedEarnings))")
+                Text("Accepted \(s.accepted) of \(decided) (\(Int(Double(s.accepted) / Double(decided) * 100))%) · earned \(Fmt.money(s.acceptedEarnings))")
             }
             if !taken.isEmpty {
-                Text("Offers you took averaged \(Fmt.money(takenPerHour))/hr").foregroundStyle(.secondary)
+                Text("Offers you accepted averaged \(Fmt.money(takenPerHour))/hr").foregroundStyle(.secondary)
             }
         }
         .font(.subheadline)

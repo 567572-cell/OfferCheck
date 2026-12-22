@@ -102,8 +102,8 @@ struct LiveView: View {
             }
             HStack {
                 stat("Offers", "\(today.count)")
-                stat("Taken", "\(today.accepted)")
-                stat("Passed", "\(today.rejected)")
+                stat("Accepted", "\(today.accepted)")
+                stat("Not taken", "\(today.rejected)")
             }
             if today.count > 0 {
                 HStack {
